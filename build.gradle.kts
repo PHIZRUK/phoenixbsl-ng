@@ -60,16 +60,37 @@ tasks.shadowJar {
 }
 
 tasks.register<Exec>("jpackage") {
-    dependsOn(tasks.shadowJar)
-    executable("jpackage")
+    dependsOn(tasks.shadowJar, "createPortableRuntime", "downloadBslLs")
+    val msiInputDir = layout.buildDirectory.dir("jpackage/input").get().asFile
+    val distDir = layout.buildDirectory.dir("distributions").get().asFile
+    doFirst {
+        msiInputDir.deleteRecursively()
+        msiInputDir.mkdirs()
+        tasks.shadowJar.get().archiveFile.get().asFile.copyTo(
+            File(msiInputDir, "phoenixbsl-ng-$version.jar"), overwrite = true
+        )
+        val bslDir = File(msiInputDir, "bsl-language-server")
+        bslDir.mkdirs()
+        layout.buildDirectory.file("portable/cache/bsl-language-server-1.0.7-exec.jar").get().asFile.copyTo(
+            File(bslDir, "bsl-language-server.jar"), overwrite = true
+        )
+        distDir.mkdirs()
+        File(distDir, "phoenixbsl-ng-$version.msi").delete()
+    }
+    val jpackageExe = File(System.getProperty("java.home"), "bin/jpackage.exe").takeIf { it.exists() }
+        ?: File(System.getProperty("java.home"), "bin/jpackage")
+    executable(jpackageExe.absolutePath)
     args(
         "--name", "phoenixbsl-ng",
         "--type", "msi",
-        "--input", "build/libs",
+        "--dest", distDir.absolutePath,
+        "--input", msiInputDir.absolutePath,
         "--main-jar", "phoenixbsl-ng-$version.jar",
+        "--runtime-image", layout.buildDirectory.dir("portable/runtime").get().asFile.absolutePath,
         "--win-dir-chooser",
         "--win-shortcut",
         "--win-menu",
+        "--win-per-user-install",
         "--app-version", version.toString(),
         "--vendor", "PHIZRUK (fork of otymko)"
     )
