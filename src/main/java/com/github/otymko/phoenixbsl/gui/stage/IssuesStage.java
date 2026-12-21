@@ -1,6 +1,7 @@
 package com.github.otymko.phoenixbsl.gui.stage;
 
 import com.github.otymko.phoenixbsl.PhoenixCore;
+import com.github.otymko.phoenixbsl.gui.ThemeManager;
 import com.github.otymko.phoenixbsl.gui.controller.IssueStageController;
 import com.github.otymko.phoenixbsl.logic.PhoenixAPI;
 import com.github.otymko.phoenixbsl.logic.utils.IssueHelper;
@@ -12,12 +13,14 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeTableCell;
 import javafx.scene.control.TreeTableColumn;
@@ -26,6 +29,7 @@ import javafx.scene.image.Image;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.text.Text;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -51,50 +55,73 @@ public class IssuesStage extends Stage {
   private final TreeTableView<Issue> tree;
   private final ComboBox<ProjectSetting> project;
   private final TextField search;
+  private final Button btnThemeToggle;
 
   private int countError = 0;
   private int countWarning = 0;
   private int countInfo = 0;
 
-  private final Label labelError;
-  private final Label labelWarning;
-  private final Label labelInfo;
+  private final ToggleButton filterError;
+  private final ToggleButton filterWarning;
+  private final ToggleButton filterInfo;
+  private final Label labelTotal;
 
   @SneakyThrows
   public IssuesStage() {
+    var config = PhoenixCore.getInstance().getConfiguration();
+    ThemeManager.applyTheme(config.isDarkTheme());
+
     FXMLLoader loader = new FXMLLoader(PhoenixCore.class.getResource("/IssuesStage.fxml"));
     Parent root = loader.load();
     IssueStageController localController = loader.getController();
 
-    Scene scene = new Scene(root, 760, 800);
+    double width = config.getWindowWidth() > 400 ? config.getWindowWidth() : 840;
+    double height = config.getWindowHeight() > 300 ? config.getWindowHeight() : 760;
+
+    Scene scene = new Scene(root, width, height);
     var themeUrl = Objects.requireNonNull(PhoenixCore.class.getResource("/theme.css")).toExternalForm();
     scene.getStylesheets().add(themeUrl);
     setScene(scene);
+
+    restoreWindowPosition(config.getWindowX(), config.getWindowY(), width, height);
+    setOnHiding(event -> saveWindowBounds());
 
     var iconStream = PhoenixCore.class.getResourceAsStream("/phoenix.png");
     if (iconStream != null) {
       getIcons().add(new Image(iconStream));
     }
-    this.setTitle("Phoenix BSL NG v. " + PhoenixCore.getInstance().getVersionApp());
+    this.setTitle("Phoenix BSL NG v." + PhoenixCore.getInstance().getVersionApp());
 
     tree = localController.getIssuesTree();
     initTreeTable();
 
-    labelError = localController.getLabelError();
-    labelWarning = localController.getLabelWarning();
-    labelInfo = localController.getLabelInfo();
+    search = localController.getSearch();
+    search.textProperty().addListener((o, oldVal, newVal) -> rebuildTree(newVal));
+
+    filterError = localController.getFilterError();
+    filterWarning = localController.getFilterWarning();
+    filterInfo = localController.getFilterInfo();
+    labelTotal = localController.getLabelTotal();
+
+    filterError.setOnAction(e -> rebuildTree(search.getText()));
+    filterWarning.setOnAction(e -> rebuildTree(search.getText()));
+    filterInfo.setOnAction(e -> rebuildTree(search.getText()));
 
     project = localController.getProject();
-    project.getItems().setAll(PhoenixCore.getInstance().getConfiguration().getProjects());
+    project.getItems().setAll(config.getProjects());
     project.setPromptText("Выберите проект");
     project.getSelectionModel().select(PhoenixCore.getInstance().getProject());
     project.setOnAction(event ->
       PhoenixCore.getInstance().updateProject(project.getSelectionModel().getSelectedItem()));
 
-    search = localController.getSearch();
-    search.textProperty().addListener((o, oldVal, newVal) -> rebuildTree(newVal));
+    localController.getBtnClearSearch().setOnAction(e -> search.clear());
+    localController.getBtnSettings().setOnAction(e -> PhoenixCore.getInstance().showSettingStage());
 
-    updateIndicators();
+    btnThemeToggle = localController.getBtnThemeToggle();
+    updateThemeButtonText(config.isDarkTheme());
+    btnThemeToggle.setOnAction(e -> toggleTheme());
+
+    updateIndicators(0);
   }
 
   public IssuesStage(Stage ownerStage) {
@@ -102,19 +129,61 @@ public class IssuesStage extends Stage {
     initOwner(ownerStage);
   }
 
+  private void toggleTheme() {
+    var config = PhoenixCore.getInstance().getConfiguration();
+    boolean nextDark = !config.isDarkTheme();
+    config.setDarkTheme(nextDark);
+    ThemeManager.applyTheme(nextDark);
+    updateThemeButtonText(nextDark);
+    PhoenixCore.getInstance().getContext().writeConfiguration(config);
+  }
+
+  private void updateThemeButtonText(boolean darkTheme) {
+    btnThemeToggle.setText(darkTheme ? "Светлая" : "Тёмная");
+  }
+
+  private void restoreWindowPosition(double x, double y, double width, double height) {
+    if (x < 0 || y < 0) {
+      return;
+    }
+    boolean visibleOnAnyScreen = Screen.getScreens().stream()
+      .map(Screen::getVisualBounds)
+      .anyMatch(bounds -> x + width > bounds.getMinX() + 50
+        && x < bounds.getMaxX() - 50
+        && y + height > bounds.getMinY() + 50
+        && y < bounds.getMaxY() - 50);
+    if (visibleOnAnyScreen) {
+      setX(x);
+      setY(y);
+    }
+  }
+
+  private void saveWindowBounds() {
+    if (isIconified() || getWidth() < 400 || getHeight() < 300) {
+      return;
+    }
+    var config = PhoenixCore.getInstance().getConfiguration();
+    config.setWindowX(getX());
+    config.setWindowY(getY());
+    config.setWindowWidth(getWidth());
+    config.setWindowHeight(getHeight());
+    PhoenixCore.getInstance().getContext().writeConfiguration(config);
+  }
+
+  @SuppressWarnings("unchecked")
   private void initTreeTable() {
-    tree.setPlaceholder(new Label("Замечаний нет"));
+    tree.setPlaceholder(new Label("Замечаний нет — нажмите Ctrl+I в модуле Конфигуратора 1С"));
 
     TreeTableColumn<Issue, String> sourceColumn = new TreeTableColumn<>("Источник");
-    sourceColumn.setPrefWidth(75);
+    sourceColumn.setPrefWidth(78);
     sourceColumn.setMinWidth(65);
     sourceColumn.setMaxWidth(95);
     sourceColumn.setCellValueFactory(param -> new SimpleStringProperty(getSafeValue(param.getValue(), Issue::getSource)));
 
     TreeTableColumn<Issue, String> typeColumn = new TreeTableColumn<>("Тип");
-    typeColumn.setPrefWidth(120);
-    typeColumn.setMinWidth(100);
-    typeColumn.setMaxWidth(140);
+    typeColumn.setPrefWidth(135);
+    typeColumn.setMinWidth(115);
+    typeColumn.setMaxWidth(155);
     typeColumn.setCellValueFactory(param -> {
       var item = param.getValue();
       if (item == null || item.getValue() == null) {
@@ -126,23 +195,60 @@ public class IssuesStage extends Stage {
       }
       return new SimpleStringProperty(SEVERITY_TO_STRING.getOrDefault(issue.getSeverity(), ""));
     });
+    typeColumn.setCellFactory(col -> new TreeTableCell<>() {
+      @Override
+      protected void updateItem(String item, boolean empty) {
+        super.updateItem(item, empty);
+        if (empty || item == null || item.isEmpty()) {
+          setText(null);
+          setGraphic(null);
+          return;
+        }
+        var rowItem = getTableRow() == null ? null : getTableRow().getItem();
+        Label badge = new Label(item);
+        if (rowItem != null && rowItem.getStartLine() < 0) {
+          badge.getStyleClass().add("badge-group");
+        } else if (rowItem != null && rowItem.getSeverity() == DiagnosticSeverity.Error) {
+          badge.getStyleClass().add("badge-error");
+        } else if (rowItem != null && rowItem.getSeverity() == DiagnosticSeverity.Warning) {
+          badge.getStyleClass().add("badge-warning");
+        } else {
+          badge.getStyleClass().add("badge-info");
+        }
+        setText(null);
+        setGraphic(badge);
+      }
+    });
 
     TreeTableColumn<Issue, String> codeColumn = new TreeTableColumn<>("Код");
-    codeColumn.setPrefWidth(150);
-    codeColumn.setMinWidth(100);
-    codeColumn.setMaxWidth(220);
+    codeColumn.setPrefWidth(165);
+    codeColumn.setMinWidth(110);
+    codeColumn.setMaxWidth(240);
     codeColumn.setCellValueFactory(param -> new SimpleStringProperty(getSafeValue(param.getValue(), Issue::getCode)));
+    codeColumn.setCellFactory(col -> new TreeTableCell<>() {
+      @Override
+      protected void updateItem(String item, boolean empty) {
+        super.updateItem(item, empty);
+        getStyleClass().remove("code-cell");
+        if (empty || item == null || item.isEmpty()) {
+          setText(null);
+        } else {
+          setText(item);
+          getStyleClass().add("code-cell");
+        }
+      }
+    });
 
     TreeTableColumn<Issue, String> descriptionColumn = new TreeTableColumn<>("Описание");
-    descriptionColumn.setPrefWidth(340);
+    descriptionColumn.setPrefWidth(380);
     descriptionColumn.setCellFactory(param -> {
       TreeTableCell<Issue, String> cell = new TreeTableCell<>();
       Text text = new Text();
       cell.setGraphic(text);
       cell.setPrefHeight(Control.USE_COMPUTED_SIZE);
       text.textProperty().bind(cell.itemProperty());
-      text.wrappingWidthProperty().bind(descriptionColumn.widthProperty().subtract(12));
-      cell.setStyle("-fx-text-fill: -fx-text-inner-color;");
+      text.wrappingWidthProperty().bind(descriptionColumn.widthProperty().subtract(16));
+      text.setStyle("-fx-fill: -color-fg-default;");
       return cell;
     });
     descriptionColumn.setCellValueFactory(param -> {
@@ -173,7 +279,6 @@ public class IssuesStage extends Stage {
     tree.setShowRoot(false);
     tree.setMaxWidth(Double.MAX_VALUE);
     tree.getColumns().setAll(sourceColumn, typeColumn, codeColumn, descriptionColumn, positionColumn);
-
     tree.setContextMenu(createContextMenu());
 
     tree.setOnMouseClicked(event -> {
@@ -267,16 +372,27 @@ public class IssuesStage extends Stage {
       });
 
     FXCollections.sort(allIssues, Comparator.comparingInt(Issue::getStartLine));
-    updateIndicators();
     rebuildTree(search.getText());
 
     this.toFront();
     this.setIconified(false);
   }
 
+  private boolean matchesSeverityFilter(Issue issue) {
+    var sev = issue.getSeverity();
+    if (sev == DiagnosticSeverity.Error) {
+      return filterError.isSelected();
+    }
+    if (sev == DiagnosticSeverity.Warning) {
+      return filterWarning.isSelected();
+    }
+    return filterInfo.isSelected();
+  }
+
   private void rebuildTree(String filter) {
     var filterLower = filter == null ? "" : filter.trim().toLowerCase();
     List<Issue> filtered = allIssues.stream()
+      .filter(this::matchesSeverityFilter)
       .filter(issue -> filterLower.isEmpty()
         || issue.getDescription().toLowerCase().contains(filterLower)
         || issue.getCode().toLowerCase().contains(filterLower)
@@ -284,6 +400,8 @@ public class IssuesStage extends Stage {
         || SEVERITY_TO_STRING.getOrDefault(issue.getSeverity(), "").toLowerCase().contains(filterLower)
         || issue.getLocation().toLowerCase().contains(filterLower))
       .collect(Collectors.toList());
+
+    updateIndicators(filtered.size());
 
     TreeItem<Issue> rootItem = new TreeItem<>();
     rootItem.setExpanded(true);
@@ -322,10 +440,11 @@ public class IssuesStage extends Stage {
     tree.refresh();
   }
 
-  private void updateIndicators() {
-    labelError.setText("Ошибки: " + countError);
-    labelWarning.setText("Предупреждения: " + countWarning);
-    labelInfo.setText("Инфо: " + countInfo);
+  private void updateIndicators(int visibleCount) {
+    filterError.setText("Ошибки: " + countError);
+    filterWarning.setText("Предупреждения: " + countWarning);
+    filterInfo.setText("Инфо: " + countInfo);
+    labelTotal.setText("Показано: " + visibleCount + " / " + allIssues.size());
   }
 
   private void calcCounters(Diagnostic diagnostic) {

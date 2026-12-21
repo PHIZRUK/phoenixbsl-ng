@@ -5,97 +5,128 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
-<?import javafx.scene.layout.RowConstraints?>
-<?import javafx.scene.text.Font?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
 
-<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="534.0" prefWidth="600.0" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.github.otymko.phoenixbsl.gui.controller.SettingStageController">
+<BorderPane prefHeight="580.0" prefWidth="680.0" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.github.otymko.phoenixbsl.gui.controller.SettingStageController">
    <center>
-      <TabPane fx:id="settingTabPane" prefHeight="200.0" prefWidth="200.0" tabClosingPolicy="UNAVAILABLE">
+      <TabPane fx:id="settingTabPane" tabClosingPolicy="UNAVAILABLE">
         <tabs>
           <Tab text="Основное">
             <content>
                 <BorderPane>
-                    <padding>
-                        <Insets left="10.0" right="10.0" top="10.0" bottom="10.0" />
-                    </padding>
                     <center>
-                        <GridPane hgap="8.0" vgap="6.0" BorderPane.alignment="CENTER">
-                            <columnConstraints>
-                                <ColumnConstraints hgrow="SOMETIMES" maxWidth="180.0" minWidth="120.0" prefWidth="170.0" />
-                                <ColumnConstraints hgrow="ALWAYS" minWidth="10.0" prefWidth="400.0" />
-                            </columnConstraints>
-                            <rowConstraints>
-                                <RowConstraints minHeight="-Infinity" />
-                                <RowConstraints minHeight="10.0" prefHeight="30.0" />
-                                <RowConstraints minHeight="10.0" prefHeight="30.0" />
-                                <RowConstraints minHeight="10.0" prefHeight="30.0" />
-                                <RowConstraints minHeight="10.0" prefHeight="30.0" />
-                                <RowConstraints minHeight="10.0" prefHeight="30.0" />
-                                <RowConstraints minHeight="10.0" prefHeight="30.0" />
-                                <RowConstraints minHeight="10.0" prefHeight="30.0" />
-                            </rowConstraints>
-                            <children>
-                                <Label alignment="TOP_LEFT" text="Каталог с логами:" />
-                                <Hyperlink fx:id="linkPathToLogs" text="/path/to/logs" GridPane.columnIndex="1">
-                                    <font>
-                                        <Font name="System Bold" size="12.0" />
-                                    </font>
-                                </Hyperlink>
-                                <Label alignment="TOP_LEFT" text="Использовать BSL LS jar:" wrapText="true" GridPane.rowIndex="1" />
-                                <CheckBox fx:id="usePathToJarBSLLS" onAction="#handleSelectUsePathToJarBSLLSAction" text="" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                                <Label alignment="TOP_LEFT" text="Путь к JAVA:" GridPane.rowIndex="2" />
-                                <TextField fx:id="pathToJava" onAction="#handlePathToJavaAction" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-                                <Label alignment="TOP_LEFT" text="Путь к BSL LS:" GridPane.rowIndex="3" />
-                                <TextField fx:id="pathToBSLLS" onAction="#handlePathToBSLLSAction" GridPane.columnIndex="1" GridPane.rowIndex="3" />
-                                <Label alignment="TOP_LEFT" text="Свои настройки BSL LS:" GridPane.rowIndex="4" />
-                                <CheckBox fx:id="useCustomBSLLSConfiguration" onAction="#handleSelectUseCustomBSLLSConfiguration" text="" GridPane.columnIndex="1" GridPane.rowIndex="4" />
-                                <Label alignment="TOP_LEFT" text="Путь к настройкам BSL LS:" GridPane.rowIndex="5" />
-                                <TextField fx:id="pathToBSLLSConfiguration" onAction="#handlePathToBSLLSConfiguration" GridPane.columnIndex="1" GridPane.rowIndex="5" />
-                                <Label alignment="TOP_LEFT" text="Группировать замечания:" GridPane.rowIndex="6" />
-                                <CheckBox fx:id="useGroupIssuesBySeverity" text="" GridPane.columnIndex="1" GridPane.rowIndex="6" />
-                                <Label text="Проект:" GridPane.rowIndex="7" />
-                                <TextField fx:id="project" onAction="#handleProject" GridPane.columnIndex="1" GridPane.rowIndex="7" />
-                            </children>
-                        </GridPane>
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER">
+                            <content>
+                                <VBox spacing="12.0">
+                                    <padding>
+                                        <Insets bottom="12.0" left="14.0" right="14.0" top="12.0" />
+                                    </padding>
+                                    <children>
+                                        <VBox spacing="10.0" styleClass="section-card">
+                                            <children>
+                                                <Label styleClass="section-title" text="Движок BSL Language Server" />
+                                                <GridPane hgap="10.0" vgap="8.0">
+                                                    <columnConstraints>
+                                                        <ColumnConstraints minWidth="150.0" prefWidth="165.0" />
+                                                        <ColumnConstraints hgrow="ALWAYS" minWidth="180.0" />
+                                                        <ColumnConstraints minWidth="80.0" prefWidth="86.0" />
+                                                    </columnConstraints>
+                                                    <children>
+                                                        <Label text="Запускать через JAR:" GridPane.rowIndex="0" />
+                                                        <CheckBox fx:id="usePathToJarBSLLS" onAction="#handleSelectUsePathToJarBSLLSAction" text="Использовать bsl-language-server.jar" GridPane.columnIndex="1" GridPane.columnSpan="2" GridPane.rowIndex="0" />
+
+                                                        <Label text="Путь к Java:" GridPane.rowIndex="1" />
+                                                        <TextField fx:id="pathToJava" onAction="#handlePathToJavaAction" promptText="java (автоподхват встроенной JRE)" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                                        <Button fx:id="btnBrowseJava" maxWidth="Infinity" text="Обзор..." GridPane.columnIndex="2" GridPane.rowIndex="1" />
+
+                                                        <Label text="Путь к BSL LS:" GridPane.rowIndex="2" />
+                                                        <TextField fx:id="pathToBSLLS" onAction="#handlePathToBSLLSAction" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                                        <Button fx:id="btnBrowseBSLLS" maxWidth="Infinity" text="Обзор..." GridPane.columnIndex="2" GridPane.rowIndex="2" />
+
+                                                        <Label text="Свой конфиг BSL LS:" GridPane.rowIndex="3" />
+                                                        <CheckBox fx:id="useCustomBSLLSConfiguration" onAction="#handleSelectUseCustomBSLLSConfiguration" text="Использовать .bsl-language-server.json" GridPane.columnIndex="1" GridPane.columnSpan="2" GridPane.rowIndex="3" />
+
+                                                        <Label text="Файл настроек:" GridPane.rowIndex="4" />
+                                                        <TextField fx:id="pathToBSLLSConfiguration" onAction="#handlePathToBSLLSConfiguration" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                                                        <Button fx:id="btnBrowseConfig" maxWidth="Infinity" text="Обзор..." GridPane.columnIndex="2" GridPane.rowIndex="4" />
+                                                    </children>
+                                                </GridPane>
+                                            </children>
+                                        </VBox>
+
+                                        <VBox spacing="10.0" styleClass="section-card">
+                                            <children>
+                                                <Label styleClass="section-title" text="Интерфейс и проект" />
+                                                <GridPane hgap="10.0" vgap="8.0">
+                                                    <columnConstraints>
+                                                        <ColumnConstraints minWidth="150.0" prefWidth="165.0" />
+                                                        <ColumnConstraints hgrow="ALWAYS" minWidth="200.0" />
+                                                    </columnConstraints>
+                                                    <children>
+                                                        <Label text="Группировка:" GridPane.rowIndex="0" />
+                                                        <CheckBox fx:id="useGroupIssuesBySeverity" text="Группировать замечания по серьёзности" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+
+                                                        <Label text="Оформление:" GridPane.rowIndex="1" />
+                                                        <CheckBox fx:id="darkTheme" text="Тёмная тема (Primer Dark)" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+                                                        <Label text="Проект по умолчанию:" GridPane.rowIndex="2" />
+                                                        <TextField fx:id="project" onAction="#handleProject" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+
+                                                        <Label text="Каталог логов:" GridPane.rowIndex="3" />
+                                                        <Hyperlink fx:id="linkPathToLogs" text="/path/to/logs" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                                                    </children>
+                                                </GridPane>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
                     </center>
                     <bottom>
-                        <Button fx:id="btnSaveSetting" prefHeight="32" prefWidth="110" text="Сохранить" BorderPane.alignment="TOP_RIGHT">
-                           <BorderPane.margin>
-                              <Insets bottom="5.0" top="10.0" />
-                           </BorderPane.margin>
-                        </Button>
+                        <HBox alignment="CENTER_RIGHT" spacing="10.0" styleClass="status-bar">
+                            <children>
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Button fx:id="btnSaveSetting" defaultButton="true" prefHeight="32" prefWidth="130" styleClass="accent" text="Сохранить" />
+                            </children>
+                        </HBox>
                     </bottom>
                 </BorderPane>
             </content>
           </Tab>
-          <Tab text="BSL Language Server">
+          <Tab text="О программе и BSL LS">
             <content>
-                  <BorderPane>
-                     <padding>
-                        <Insets left="10.0" right="10.0" top="10.0" bottom="10.0" />
-                     </padding>
-                     <center>
-                        <GridPane hgap="8.0" vgap="6.0" BorderPane.alignment="CENTER">
-                          <columnConstraints>
-                            <ColumnConstraints minWidth="10.0" prefWidth="150.0" />
-                            <ColumnConstraints hgrow="ALWAYS" minWidth="10.0" prefWidth="100.0" />
-                          </columnConstraints>
-                          <rowConstraints>
-                            <RowConstraints minHeight="10.0" prefHeight="30.0" />
-                          </rowConstraints>
-                           <children>
-                              <Label alignment="TOP_LEFT" text="Версия:" />
-                              <Label fx:id="labelVersion" alignment="TOP_LEFT" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" />
-                           </children>
-                        </GridPane>
-                     </center>
-                  </BorderPane>
+                <VBox spacing="12.0">
+                    <padding>
+                        <Insets bottom="14.0" left="14.0" right="14.0" top="14.0" />
+                    </padding>
+                    <children>
+                        <VBox spacing="8.0" styleClass="section-card">
+                            <children>
+                                <Label styleClass="section-title" text="Версии компонентов" />
+                                <GridPane hgap="10.0" vgap="8.0">
+                                    <columnConstraints>
+                                        <ColumnConstraints minWidth="165.0" prefWidth="175.0" />
+                                        <ColumnConstraints hgrow="ALWAYS" />
+                                    </columnConstraints>
+                                    <children>
+                                        <Label text="BSL Language Server:" GridPane.rowIndex="0" />
+                                        <Label fx:id="labelVersion" text="..." GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                    </children>
+                                </GridPane>
+                            </children>
+                        </VBox>
+                    </children>
+                </VBox>
             </content>
           </Tab>
         </tabs>

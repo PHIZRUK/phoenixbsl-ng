@@ -10,12 +10,15 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.lsp4j.Diagnostic;
 
 import java.awt.*;
+import java.io.File;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
@@ -91,7 +94,9 @@ public class MainGUI implements EventListener {
     }
 
     settingStage = new Stage();
-    settingStage.setResizable(false);
+    settingStage.setResizable(true);
+    settingStage.setMinWidth(620);
+    settingStage.setMinHeight(520);
     settingStage.setTitle("Настройки Phoenix BSL NG");
     var iconStream = PhoenixCore.class.getResourceAsStream("/phoenix.png");
     if (iconStream != null) {
@@ -104,7 +109,7 @@ public class MainGUI implements EventListener {
     controllerStages = loader.getController();
     controllerStages.setConfiguration(PhoenixCore.getInstance().getConfiguration());
 
-    var scene = new Scene(root, 600, 534);
+    var scene = new Scene(root, 680, 580);
     var themeUrl = Objects.requireNonNull(PhoenixCore.class.getResource("/theme.css")).toExternalForm();
     scene.getStylesheets().add(themeUrl);
     settingStage.setScene(scene);
@@ -125,11 +130,24 @@ public class MainGUI implements EventListener {
       }
     });
 
+    controllerStages.getBtnBrowseJava().setOnAction(e ->
+      chooseFile(settingStage, "Выберите java.exe", controllerStages.getPathToJava(),
+        new FileChooser.ExtensionFilter("Java Executable", "java.exe", "java", "*")));
+    controllerStages.getBtnBrowseBSLLS().setOnAction(e ->
+      chooseFile(settingStage, "Выберите BSL Language Server", controllerStages.getPathToBSLLS(),
+        new FileChooser.ExtensionFilter("BSL LS (*.jar, *.exe)", "*.jar", "*.exe"),
+        new FileChooser.ExtensionFilter("Все файлы", "*.*")));
+    controllerStages.getBtnBrowseConfig().setOnAction(e ->
+      chooseFile(settingStage, "Выберите .bsl-language-server.json", controllerStages.getPathToBSLLSConfiguration(),
+        new FileChooser.ExtensionFilter("JSON", "*.json"),
+        new FileChooser.ExtensionFilter("Все файлы", "*.*")));
+
     fillSettingValueFromConfiguration(PhoenixCore.getInstance().getConfiguration());
 
     var btnSaveSetting = controllerStages.getBtnSaveSetting();
     btnSaveSetting.setOnAction(event -> {
       processSaveSettings();
+      ThemeManager.applyTheme(PhoenixCore.getInstance().getConfiguration().isDarkTheme());
       settingStage.close();
       PhoenixCore.getInstance().restartBSLLS();
     });
@@ -140,56 +158,51 @@ public class MainGUI implements EventListener {
 
   }
 
+  private static void chooseFile(Stage owner, String title, TextField target, FileChooser.ExtensionFilter... filters) {
+    FileChooser chooser = new FileChooser();
+    chooser.setTitle(title);
+    if (filters != null && filters.length > 0) {
+      chooser.getExtensionFilters().addAll(filters);
+    }
+    var current = target.getText();
+    if (current != null && !current.isBlank()) {
+      var f = new File(current).getAbsoluteFile();
+      if (f.getParentFile() != null && f.getParentFile().exists()) {
+        chooser.setInitialDirectory(f.getParentFile());
+      }
+    }
+    var selected = chooser.showOpenDialog(owner);
+    if (selected != null) {
+      target.setText(selected.getAbsolutePath());
+    }
+  }
+
   private void processSaveSettings() {
 
     var configuration = PhoenixCore.getInstance().getConfiguration();
 
-    var usePathToJarBSLLS = controllerStages.getUsePathToJarBSLLS();
-    configuration.setUsePathToJarBSLLS(usePathToJarBSLLS.isSelected());
-
-    var pathToJava = controllerStages.getPathToJava();
-    configuration.setPathToJava(pathToJava.getText());
-
-    var pathToBSLLS = controllerStages.getPathToBSLLS();
-    configuration.setPathToBSLLS(pathToBSLLS.getText());
-
-    var useCustomBSLLSConfiguration = controllerStages.getUseCustomBSLLSConfiguration();
-    configuration.setUseCustomBSLLSConfiguration(useCustomBSLLSConfiguration.isSelected());
-
-    var pathToBSLLSConfiguration = controllerStages.getPathToBSLLSConfiguration();
-    configuration.setPathToBSLLSConfiguration(pathToBSLLSConfiguration.getText());
-
-    var useGroupIssuesBySeverity = controllerStages.getUseGroupIssuesBySeverity();
-    configuration.setUseGroupIssuesBySeverity(useGroupIssuesBySeverity.isSelected());
-
-    var project = controllerStages.getProject();
-    configuration.setProject(project.getText());
+    configuration.setUsePathToJarBSLLS(controllerStages.getUsePathToJarBSLLS().isSelected());
+    configuration.setPathToJava(controllerStages.getPathToJava().getText());
+    configuration.setPathToBSLLS(controllerStages.getPathToBSLLS().getText());
+    configuration.setUseCustomBSLLSConfiguration(controllerStages.getUseCustomBSLLSConfiguration().isSelected());
+    configuration.setPathToBSLLSConfiguration(controllerStages.getPathToBSLLSConfiguration().getText());
+    configuration.setUseGroupIssuesBySeverity(controllerStages.getUseGroupIssuesBySeverity().isSelected());
+    configuration.setDarkTheme(controllerStages.getDarkTheme().isSelected());
+    configuration.setProject(controllerStages.getProject().getText());
 
     PhoenixCore.getInstance().getContext().writeConfiguration(configuration);
   }
 
   private void fillSettingValueFromConfiguration(Configuration configuration) {
 
-    var usePathToJarBSLLS = controllerStages.getUsePathToJarBSLLS();
-    usePathToJarBSLLS.setSelected(configuration.isUsePathToJarBSLLS());
-
-    var pathToJava = controllerStages.getPathToJava();
-    pathToJava.setText(configuration.getPathToJava());
-
-    var pathToBSLLS = controllerStages.getPathToBSLLS();
-    pathToBSLLS.setText(configuration.getPathToBSLLS());
-
-    var useCustomBSLLSConfiguration = controllerStages.getUseCustomBSLLSConfiguration();
-    useCustomBSLLSConfiguration.setSelected(configuration.isUseCustomBSLLSConfiguration());
-
-    var pathToBSLLSConfiguration = controllerStages.getPathToBSLLSConfiguration();
-    pathToBSLLSConfiguration.setText(configuration.getPathToBSLLSConfiguration());
-
-    var useGroupIssuesBySeverity = controllerStages.getUseGroupIssuesBySeverity();
-    useGroupIssuesBySeverity.setSelected(configuration.isUseGroupIssuesBySeverity());
-
-    var project = controllerStages.getProject();
-    project.setText(configuration.getProject());
+    controllerStages.getUsePathToJarBSLLS().setSelected(configuration.isUsePathToJarBSLLS());
+    controllerStages.getPathToJava().setText(configuration.getPathToJava());
+    controllerStages.getPathToBSLLS().setText(configuration.getPathToBSLLS());
+    controllerStages.getUseCustomBSLLSConfiguration().setSelected(configuration.isUseCustomBSLLSConfiguration());
+    controllerStages.getPathToBSLLSConfiguration().setText(configuration.getPathToBSLLSConfiguration());
+    controllerStages.getUseGroupIssuesBySeverity().setSelected(configuration.isUseGroupIssuesBySeverity());
+    controllerStages.getDarkTheme().setSelected(configuration.isDarkTheme());
+    controllerStages.getProject().setText(configuration.getProject());
 
   }
 

@@ -36,6 +36,15 @@ public class SettingStageController {
   private Button btnSaveSetting;
 
   @FXML
+  private Button btnBrowseJava;
+
+  @FXML
+  private Button btnBrowseBSLLS;
+
+  @FXML
+  private Button btnBrowseConfig;
+
+  @FXML
   private CheckBox useCustomBSLLSConfiguration;
 
   @FXML
@@ -43,6 +52,9 @@ public class SettingStageController {
 
   @FXML
   private CheckBox useGroupIssuesBySeverity;
+
+  @FXML
+  private CheckBox darkTheme;
 
   @FXML
   private TextField project;

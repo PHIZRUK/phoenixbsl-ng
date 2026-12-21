@@ -3,9 +3,11 @@ package com.github.otymko.phoenixbsl.gui.controller;
 import com.github.otymko.phoenixbsl.model.Issue;
 import com.github.otymko.phoenixbsl.model.ProjectSetting;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.TreeTableView;
 import lombok.Getter;
 
@@ -22,12 +24,24 @@ public class IssueStageController {
   private TextField search;
 
   @FXML
-  private Label labelError;
+  private Button btnClearSearch;
 
   @FXML
-  private Label labelWarning;
+  private Button btnThemeToggle;
 
   @FXML
-  private Label labelInfo;
+  private Button btnSettings;
+
+  @FXML
+  private ToggleButton filterError;
+
+  @FXML
+  private ToggleButton filterWarning;
+
+  @FXML
+  private ToggleButton filterInfo;
+
+  @FXML
+  private Label labelTotal;
 
 }

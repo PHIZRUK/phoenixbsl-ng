@@ -1,48 +1,124 @@
-.info-label {
-    -fx-text-fill: #FFFFFF;
+.root {
+    -fx-font-family: "Segoe UI", "Inter", system-ui, sans-serif;
+    -fx-font-size: 13px;
 }
 
-.tree-table-row-cell:selected {
-    -fx-background-color: #F7DAB5;
-    -fx-text-fill: #000000;
+.toolbar-box {
+    -fx-padding: 10 12 8 12;
+    -fx-spacing: 8;
+    -fx-alignment: center-left;
 }
 
-.tree-table-row-cell:selected:odd {
-    -fx-background-color: #F7DAB5;
-    -fx-text-fill: #000000;
-    -fx-color: #000000;
+.hotkeys-bar {
+    -fx-padding: 4 12 6 12;
+    -fx-spacing: 14;
+    -fx-alignment: center-left;
+    -fx-border-color: -color-border-subtle;
+    -fx-border-width: 0 0 1 0;
 }
 
-.tree-table-row-cell:odd {
-    -fx-background-color: #EBEBEB;
-    -fx-background-insets: 0, 0 0 1 0;
+.hotkey-pill {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 6 2 6;
+    -fx-background-radius: 4;
+    -fx-background-color: -color-bg-subtle;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 4;
+    -fx-text-fill: -color-fg-muted;
 }
 
-#btnSaveSetting {
-    -fx-text-fill: WHITE;
-    -fx-background-color: #cc7000;
-    -fx-font-size: 14px;
+.hotkey-desc {
+    -fx-font-size: 11px;
+    -fx-text-fill: -color-fg-muted;
+}
+
+.badge-error {
+    -fx-background-color: rgba(207, 34, 46, 0.16);
+    -fx-text-fill: #cf222e;
+    -fx-font-weight: bold;
+    -fx-font-size: 11.5px;
+    -fx-padding: 2 8 2 8;
+    -fx-background-radius: 10;
+}
+
+.badge-warning {
+    -fx-background-color: rgba(191, 135, 0, 0.18);
+    -fx-text-fill: #9a6700;
+    -fx-font-weight: bold;
+    -fx-font-size: 11.5px;
+    -fx-padding: 2 8 2 8;
+    -fx-background-radius: 10;
+}
+
+.badge-info {
+    -fx-background-color: rgba(9, 105, 218, 0.14);
+    -fx-text-fill: #0969da;
+    -fx-font-weight: bold;
+    -fx-font-size: 11.5px;
+    -fx-padding: 2 8 2 8;
+    -fx-background-radius: 10;
+}
+
+.badge-group {
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+}
+
+.code-cell {
+    -fx-font-family: "Cascadia Code", "Consolas", monospace;
+    -fx-font-size: 12px;
+    -fx-text-fill: -color-accent-fg;
+}
+
+.status-bar {
+    -fx-padding: 8 12 8 12;
+    -fx-spacing: 8;
+    -fx-alignment: center-left;
+    -fx-background-color: -color-bg-subtle;
+    -fx-border-color: -color-border-default;
+    -fx-border-width: 1 0 0 0;
+}
+
+.filter-chip {
+    -fx-background-radius: 14;
+    -fx-border-radius: 14;
+    -fx-padding: 4 12 4 12;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
     -fx-cursor: hand;
 }
 
-#btnSaveSetting:hover {
-    -fx-background-color: derive(#cc7000, -15%);
+.filter-chip-error {
+    -fx-text-fill: #cf222e;
 }
 
-.tab-pane .tab-header-background {
-    -fx-background-color: #cc7000;
+.filter-chip-warning {
+    -fx-text-fill: #9a6700;
 }
 
-.tab-pane .tab {
-    -fx-background-color: derive(#cc7000, 15%);
+.filter-chip-info {
+    -fx-text-fill: #0969da;
 }
 
-.tab-pane .tab:selected {
-    -fx-background-color: #FFFFFF;
+.filter-chip:selected {
+    -fx-border-width: 1.5;
+    -fx-border-color: -color-accent-emphasis;
+    -fx-background-color: -color-accent-subtle;
 }
 
-#infoblock {
-    -fx-background-color: #cc7000;
+.section-card {
+    -fx-background-color: -color-bg-subtle;
+    -fx-background-radius: 8;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 8;
+    -fx-padding: 12 14 12 14;
+}
+
+.section-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-fg-default;
 }
 
 #positionColumn {

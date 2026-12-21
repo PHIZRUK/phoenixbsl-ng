@@ -29,6 +29,11 @@ public class Configuration {
   private boolean useCustomBSLLSConfiguration;
   private String pathToBSLLSConfiguration;
   private boolean useGroupIssuesBySeverity = DEFAULT_USE_GROUP_ISSUES_BY_SEVERITY;
+  private boolean darkTheme = false;
+  private double windowX = -1;
+  private double windowY = -1;
+  private double windowWidth = 840;
+  private double windowHeight = 760;
   private String project;
   private List<ProjectSetting> projects = new ArrayList<>();
 

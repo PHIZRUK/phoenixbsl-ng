@@ -21,6 +21,7 @@ dependencies {
     implementation("ch.qos.logback:logback-classic:1.5.12")
     implementation("lc.kra.system:system-hook:3.8")
     implementation("com.fasterxml.jackson.core:jackson-databind:2.18.2")
+    implementation("io.github.mkpaz:atlantafx-base:2.0.1")
 
     testImplementation("com.hynnet:jacob:1.18")
     testImplementation("junit:junit:4.13.2")
