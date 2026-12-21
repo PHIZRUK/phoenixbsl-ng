@@ -8,15 +8,17 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 @Slf4j
 public class PhoenixContext {
   public static final String BSL_CONFIGURATION_NAME = ".bsl-language-server.json";
   public static final String DEFAULT_PROJECT_NAME = "Базовый проект";
+  public static final String PORTABLE_FLAG_FILE = "portable.flag";
   private final PhoenixCore core;
   @Getter
-  private final Path basePathApp = Path.of(System.getProperty("user.home"), PhoenixCore.APPLICATION_NAME);
+  private final Path basePathApp = resolveBasePathApp();
   @Getter
   private final Path pathToFolderLog = createPathToLog();
   @Getter
@@ -29,22 +31,18 @@ public class PhoenixContext {
   }
 
   public void initConfiguration() {
-    // файл конфигурации должен лежать по пути: app/configuration.json
     var fileConfiguration = getPathToConfiguration().toFile();
     Configuration configuration;
     if (!fileConfiguration.exists()) {
-      // создать новый по умолчанию
       configuration = Configuration.create();
       writeConfiguration(configuration, fileConfiguration);
     } else {
-      // прочитать в текущие настройки
       configuration = Configuration.create(fileConfiguration);
     }
     core.setConfiguration(configuration);
   }
 
   public void writeConfiguration(Configuration configuration, File fileConfiguration) {
-    // запишем ее в файл
     ObjectMapper mapper = new ObjectMapper();
     try {
       mapper.writeValue(fileConfiguration, configuration);
@@ -65,15 +63,46 @@ public class PhoenixContext {
     return projectName;
   }
 
+  private static Path resolveBasePathApp() {
+    var customHome = System.getProperty("phoenix.home");
+    if (customHome != null && !customHome.isBlank()) {
+      var candidate = Path.of(customHome).toAbsolutePath().normalize();
+      if (ensureWritableDir(candidate)) {
+        return candidate;
+      }
+    }
+
+    var cwd = Path.of("").toAbsolutePath().normalize();
+    if (Files.exists(cwd.resolve(PORTABLE_FLAG_FILE))) {
+      var portableData = cwd.resolve("data");
+      if (ensureWritableDir(portableData)) {
+        return portableData;
+      }
+    }
+
+    var userHomePath = Path.of(System.getProperty("user.home"), PhoenixCore.APPLICATION_NAME).toAbsolutePath();
+    userHomePath.toFile().mkdirs();
+    return userHomePath;
+  }
+
+  private static boolean ensureWritableDir(Path dir) {
+    try {
+      Files.createDirectories(dir);
+      return Files.isWritable(dir);
+    } catch (Exception e) {
+      LOGGER.warn("Каталог {} недоступен для записи, используется профиль пользователя", dir, e);
+      return false;
+    }
+  }
+
   private Path createPathToLog() {
     var path = Path.of(basePathApp.toString(), "logs").toAbsolutePath();
     path.toFile().mkdirs();
     return path;
   }
 
-  private static Path createPathToConfiguration() {
-    var path = Path.of(System.getProperty("user.home"), PhoenixCore.APPLICATION_NAME, "Configuration.json")
-      .toAbsolutePath();
+  private Path createPathToConfiguration() {
+    var path = Path.of(basePathApp.toString(), "Configuration.json").toAbsolutePath();
     path.getParent().toFile().mkdirs();
     return path;
   }
