@@ -140,7 +140,7 @@ java -jar phoenixbsl-ng-0.6.0.jar
 Разработка ведётся на **Java 21 LTS** + **Gradle 8.10.2** + **JavaFX 21 / AtlantaFX**.
 
 ## Развитие
-Идеи, фидбек и баги по форку — в разделе [Issues](https://github.com/071vvp/phoenixbsl-ng/issues).
+Идеи, фидбек и баги по форку — в разделе [Issues](https://github.com/PHIZRUK/phoenixbsl-ng/issues).
 
 
 **P.S.** Зачем это, если есть Снегопат, Turboconf, SmartConfigurator и т.п.? 

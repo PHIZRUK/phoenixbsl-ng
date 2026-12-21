@@ -71,7 +71,7 @@ tasks.register<Exec>("jpackage") {
         "--win-shortcut",
         "--win-menu",
         "--app-version", version.toString(),
-        "--vendor", "071vvp (fork of otymko)"
+        "--vendor", "PHIZRUK (fork of otymko)"
     )
 }
 
