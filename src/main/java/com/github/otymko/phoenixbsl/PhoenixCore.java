@@ -116,7 +116,7 @@ public class PhoenixCore implements EventListener {
       .filter(
         ph -> ph.info().command().isPresent()
           && ph.info().command().get().contains(PhoenixCore.APPLICATION_NAME)
-          && !ph.info().user().orElse("").equals(thisUser)
+          && ph.info().user().orElse("").equals(thisUser)
           && ph.pid() != thisPid)
       .findAny()
       .ifPresent(processHandle -> isRunning.set(true));

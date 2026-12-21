@@ -81,11 +81,12 @@ public class DesignerTextEditor implements EventListener {
 
     var path = core.getProject().getFakePath();
     var formattingText = getFormattingText();
-    core.updateContent(path, formattingText.getContext());
+    var originalText = formattingText.getContext();
+    core.updateContent(path, originalText);
 
     if (core.getLsService().isAlive()) {
       core.getLsService().formatting(path, formattingText);
-      if (formattingText.getContext() != null) {
+      if (formattingText.getContext() != null && !formattingText.getContext().equals(originalText)) {
         PhoenixAPI.insetTextOnForm(formattingText.getContext(), formattingText.isSelected());
       }
     }

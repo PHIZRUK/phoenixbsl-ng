@@ -6,14 +6,6 @@ import com.github.otymko.phoenixbsl.logic.PhoenixAPI;
 import com.github.otymko.phoenixbsl.logic.utils.IssueHelper;
 import com.github.otymko.phoenixbsl.model.Issue;
 import com.github.otymko.phoenixbsl.model.ProjectSetting;
-import com.jfoenix.assets.JFoenixResources;
-import com.jfoenix.controls.JFXDecorator;
-import com.jfoenix.controls.JFXTreeTableColumn;
-import com.jfoenix.controls.JFXTreeTableView;
-import com.jfoenix.controls.RecursiveTreeItem;
-import com.jfoenix.controls.datamodels.treetable.RecursiveTreeObject;
-import com.jfoenix.svg.SVGGlyph;
-import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -21,13 +13,18 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeTableCell;
 import javafx.scene.control.TreeTableColumn;
+import javafx.scene.control.TreeTableView;
 import javafx.scene.image.Image;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import lombok.SneakyThrows;
@@ -35,28 +32,23 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.lsp4j.Diagnostic;
 import org.eclipse.lsp4j.DiagnosticSeverity;
 
+import java.awt.*;
+import java.net.URI;
 import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
-
 
 @Slf4j
 public class IssuesStage extends Stage {
-  private static final String COLUMN_DESCRIPTION = "DESCRIPTION";
-  private static final String COLUMN_POSITION = "POSITION";
-  private static final String COLUMN_TYPE = "TYPE";
-  private static final String COLUMN_SOURCE = "SOURCE";
-  private static final Map<DiagnosticSeverity, String> severityToStringMap = createSeverityToStringMap();
-  private static final Map<String, DiagnosticSeverity> stringToSeverityMap = createStringToSeverityMap();
+  private static final String BSLLS_DOCS_BASE = "https://1c-syntax.github.io/bsl-language-server/diagnostics/";
+  private static final Map<DiagnosticSeverity, String> SEVERITY_TO_STRING = createSeverityToStringMap();
 
-  private final ObservableList<Issue> issues = FXCollections.observableArrayList();
-
-  private final JFXTreeTableView<Issue> tree;
-  private RecursiveTreeItem<Issue> recursiveTreeItem;
-
+  private final ObservableList<Issue> allIssues = FXCollections.observableArrayList();
+  private final TreeTableView<Issue> tree;
   private final ComboBox<ProjectSetting> project;
   private final TextField search;
 
@@ -68,27 +60,22 @@ public class IssuesStage extends Stage {
   private final Label labelWarning;
   private final Label labelInfo;
 
-  private TreeTableColumn<Issue, String> typeColumn;
-
-
   @SneakyThrows
   public IssuesStage() {
     FXMLLoader loader = new FXMLLoader(PhoenixCore.class.getResource("/IssuesStage.fxml"));
-
     Parent root = loader.load();
     IssueStageController localController = loader.getController();
 
-    JFXDecorator decorator = new JFXDecorator(this, root, false, true, true);
-    decorator.setCustomMaximize(true);
-    decorator.setGraphic(new SVGGlyph(""));
-
-    Scene scene = new Scene(decorator, 600, 800);
-    final ObservableList<String> stylesheets = scene.getStylesheets();
-    stylesheets.addAll(JFoenixResources.load("/theme.css").toExternalForm());
+    Scene scene = new Scene(root, 760, 800);
+    var themeUrl = Objects.requireNonNull(PhoenixCore.class.getResource("/theme.css")).toExternalForm();
+    scene.getStylesheets().add(themeUrl);
     setScene(scene);
 
-    getIcons().add(new Image(PhoenixCore.class.getResourceAsStream("/phoenix.png")));
-    this.setTitle("Phoenix BSL v. " + PhoenixCore.getInstance().getVersionApp());
+    var iconStream = PhoenixCore.class.getResourceAsStream("/phoenix.png");
+    if (iconStream != null) {
+      getIcons().add(new Image(iconStream));
+    }
+    this.setTitle("Phoenix BSL NG v. " + PhoenixCore.getInstance().getVersionApp());
 
     tree = localController.getIssuesTree();
     initTreeTable();
@@ -105,100 +92,161 @@ public class IssuesStage extends Stage {
       PhoenixCore.getInstance().updateProject(project.getSelectionModel().getSelectedItem()));
 
     search = localController.getSearch();
-    search.textProperty().addListener((o, oldVal, newVal) -> filterIssuesTree(newVal));
+    search.textProperty().addListener((o, oldVal, newVal) -> rebuildTree(newVal));
 
     updateIndicators();
+  }
+
+  public IssuesStage(Stage ownerStage) {
+    this();
+    initOwner(ownerStage);
   }
 
   private void initTreeTable() {
     tree.setPlaceholder(new Label("Замечаний нет"));
 
-    JFXTreeTableColumn<Issue, String> sourceColumn = new JFXTreeTableColumn<>("Источник");
-    sourceColumn.setPrefWidth(70);
-    sourceColumn.setMinWidth(70);
-    sourceColumn.setMaxWidth(70);
-    sourceColumn.setResizable(true);
-    sourceColumn.setContextMenu(null);
-    sourceColumn.setCellValueFactory(param -> new SimpleStringProperty(getValueCellSource(param).toString()));
+    TreeTableColumn<Issue, String> sourceColumn = new TreeTableColumn<>("Источник");
+    sourceColumn.setPrefWidth(75);
+    sourceColumn.setMinWidth(65);
+    sourceColumn.setMaxWidth(95);
+    sourceColumn.setCellValueFactory(param -> new SimpleStringProperty(getSafeValue(param.getValue(), Issue::getSource)));
 
+    TreeTableColumn<Issue, String> typeColumn = new TreeTableColumn<>("Тип");
+    typeColumn.setPrefWidth(120);
+    typeColumn.setMinWidth(100);
+    typeColumn.setMaxWidth(140);
+    typeColumn.setCellValueFactory(param -> {
+      var item = param.getValue();
+      if (item == null || item.getValue() == null) {
+        return new SimpleStringProperty("");
+      }
+      var issue = item.getValue();
+      if (issue.getStartLine() < 0) {
+        return new SimpleStringProperty(issue.getDescription());
+      }
+      return new SimpleStringProperty(SEVERITY_TO_STRING.getOrDefault(issue.getSeverity(), ""));
+    });
 
-    JFXTreeTableColumn<Issue, String> descriptionColumn = new JFXTreeTableColumn<>("Описание");
-    descriptionColumn.setPrefWidth(450);
+    TreeTableColumn<Issue, String> codeColumn = new TreeTableColumn<>("Код");
+    codeColumn.setPrefWidth(150);
+    codeColumn.setMinWidth(100);
+    codeColumn.setMaxWidth(220);
+    codeColumn.setCellValueFactory(param -> new SimpleStringProperty(getSafeValue(param.getValue(), Issue::getCode)));
+
+    TreeTableColumn<Issue, String> descriptionColumn = new TreeTableColumn<>("Описание");
+    descriptionColumn.setPrefWidth(340);
     descriptionColumn.setCellFactory(param -> {
       TreeTableCell<Issue, String> cell = new TreeTableCell<>();
       Text text = new Text();
       cell.setGraphic(text);
       cell.setPrefHeight(Control.USE_COMPUTED_SIZE);
       text.textProperty().bind(cell.itemProperty());
-      text.wrappingWidthProperty().bind(descriptionColumn.widthProperty());
+      text.wrappingWidthProperty().bind(descriptionColumn.widthProperty().subtract(12));
       cell.setStyle("-fx-text-fill: -fx-text-inner-color;");
       return cell;
     });
-    descriptionColumn.setContextMenu(null);
-    descriptionColumn.setResizable(true);
-    descriptionColumn.setCellValueFactory(param -> new SimpleStringProperty(getValueCellDescription(param).toString()));
+    descriptionColumn.setCellValueFactory(param -> {
+      var item = param.getValue();
+      if (item == null || item.getValue() == null || item.getValue().getStartLine() < 0) {
+        return new SimpleStringProperty("");
+      }
+      return new SimpleStringProperty(item.getValue().getDescription());
+    });
 
-    JFXTreeTableColumn<Issue, Integer> positionColumn = new JFXTreeTableColumn<>("кол-во\n/\nстр.");
+    TreeTableColumn<Issue, String> positionColumn = new TreeTableColumn<>("Стр.");
     positionColumn.setId("positionColumn");
-    positionColumn.setPrefWidth(80);
-    positionColumn.setMinWidth(80);
+    positionColumn.setPrefWidth(65);
+    positionColumn.setMinWidth(55);
     positionColumn.setMaxWidth(80);
-    positionColumn.setContextMenu(null);
-    positionColumn.setCellValueFactory(param -> new SimpleIntegerProperty((Integer) getValueCellPosition(param)).asObject());
-    positionColumn.setResizable(true);
+    positionColumn.setCellValueFactory(param -> {
+      var item = param.getValue();
+      if (item == null || item.getValue() == null) {
+        return new SimpleStringProperty("");
+      }
+      var issue = item.getValue();
+      if (issue.getStartLine() < 0) {
+        return new SimpleStringProperty(String.valueOf(item.getChildren().size()));
+      }
+      return new SimpleStringProperty(String.valueOf(issue.getStartLine()));
+    });
 
-    typeColumn = new JFXTreeTableColumn<>("Тип");
-    typeColumn.setPrefWidth(130);
-    typeColumn.setMinWidth(130);
-    typeColumn.setMaxWidth(130);
-    typeColumn.setResizable(true);
-    typeColumn.setContextMenu(null);
-    typeColumn.setCellValueFactory(param -> new SimpleStringProperty(getValueCellType(param).toString()));
-
-    recursiveTreeItem = new RecursiveTreeItem<>(issues, RecursiveTreeObject::getChildren);
-    recursiveTreeItem.setExpanded(true);
-    tree.setRoot(recursiveTreeItem);
     tree.setShowRoot(false);
-    tree.setMaxWidth(9999);
-    tree.getColumns().add(sourceColumn);
-    tree.getColumns().add(typeColumn);
-    tree.getColumns().add(descriptionColumn);
-    tree.getColumns().add(positionColumn);
+    tree.setMaxWidth(Double.MAX_VALUE);
+    tree.getColumns().setAll(sourceColumn, typeColumn, codeColumn, descriptionColumn, positionColumn);
+
+    tree.setContextMenu(createContextMenu());
+
     tree.setOnMouseClicked(event -> {
       if (event.getClickCount() != 2) {
         return;
       }
       var item = tree.getSelectionModel().getSelectedItem();
-      if (item != null) {
-        var issue = item.getValue();
-        PhoenixAPI.gotoLineModule(issue.getStartLine(), PhoenixCore.getInstance().getTextEditor().getFocusForm());
+      if (item != null && item.getValue() != null && item.getValue().getStartLine() > 0) {
+        PhoenixAPI.gotoLineModule(item.getValue().getStartLine(), PhoenixCore.getInstance().getTextEditor().getFocusForm());
+      }
+    });
+  }
+
+  private ContextMenu createContextMenu() {
+    var openDocs = new MenuItem("Открыть документацию BSL LS");
+    openDocs.setOnAction(event -> {
+      var issue = getSelectedIssue();
+      if (issue == null || issue.getCode().isEmpty()) {
+        return;
+      }
+      try {
+        if (Desktop.isDesktopSupported()) {
+          Desktop.getDesktop().browse(URI.create(BSLLS_DOCS_BASE + issue.getCode() + "/"));
+        }
+      } catch (Exception e) {
+        LOGGER.error("Не удалось открыть документацию диагностики {}", issue.getCode(), e);
       }
     });
 
+    var copyDisableSnippet = new MenuItem("Копировать // BSLLS:<Код>-off");
+    copyDisableSnippet.setOnAction(event -> {
+      var issue = getSelectedIssue();
+      if (issue == null || issue.getCode().isEmpty()) {
+        return;
+      }
+      copyToClipboard("// BSLLS:" + issue.getCode() + "-off");
+    });
+
+    var copyDescription = new MenuItem("Копировать описание");
+    copyDescription.setOnAction(event -> {
+      var issue = getSelectedIssue();
+      if (issue == null) {
+        return;
+      }
+      var text = issue.getCode().isEmpty()
+        ? issue.getDescription()
+        : "[" + issue.getCode() + "] " + issue.getDescription();
+      copyToClipboard(text);
+    });
+
+    return new ContextMenu(openDocs, copyDisableSnippet, copyDescription);
   }
 
-  private void filterIssuesTree(String filter) {
-
-    if (filter.isEmpty()) {
-      recursiveTreeItem.setPredicate(userProp -> true);
-    } else {
-      recursiveTreeItem.setPredicate(userProp -> {
-        final Issue issue = userProp.getValue();
-        final String filterLowerCase = filter.toLowerCase();
-        return issue.getDescription().toLowerCase().contains(filterLowerCase)
-          || issue.getSource().toLowerCase().contains(filterLowerCase)
-          || severityToStringMap.get(issue.getSeverity()).toLowerCase().contains(filterLowerCase)
-          || issue.getLocation().toLowerCase().contains(filterLowerCase);
-      });
+  private Issue getSelectedIssue() {
+    var item = tree.getSelectionModel().getSelectedItem();
+    if (item == null || item.getValue() == null || item.getValue().getStartLine() < 0) {
+      return null;
     }
-    tree.setRoot(recursiveTreeItem);
-    tree.refresh();
-
+    return item.getValue();
   }
 
-  public IssuesStage(Stage ownerStage) {
-    this();
-    initOwner(ownerStage);
+  private static void copyToClipboard(String value) {
+    var content = new ClipboardContent();
+    content.putString(value);
+    Clipboard.getSystemClipboard().setContent(content);
+  }
+
+  private static String getSafeValue(TreeItem<Issue> item, java.util.function.Function<Issue, String> getter) {
+    if (item == null || item.getValue() == null || item.getValue().getStartLine() < 0) {
+      return "";
+    }
+    var val = getter.apply(item.getValue());
+    return val == null ? "" : val;
   }
 
   public void updateIssues(List<Diagnostic> diagnostics) {
@@ -208,32 +256,70 @@ public class IssuesStage extends Stage {
     countError = 0;
     countWarning = 0;
     countInfo = 0;
-    issues.clear();
+    allIssues.clear();
 
     diagnostics.stream()
       .filter(diagnostic -> IssueHelper.checkDiagnosticBySelection(diagnostic, selection))
       .forEach(diagnostic -> {
         var issue = IssueHelper.createIssue(diagnostic);
-        issues.add(issue);
+        allIssues.add(issue);
         calcCounters(diagnostic);
       });
 
-    FXCollections.sort(issues, Comparator.comparingInt(Issue::getStartLine));
+    FXCollections.sort(allIssues, Comparator.comparingInt(Issue::getStartLine));
     updateIndicators();
-
-    recursiveTreeItem = new RecursiveTreeItem<>(issues, RecursiveTreeObject::getChildren);
-    recursiveTreeItem.setExpanded(true);
-    tree.setRoot(recursiveTreeItem);
-    filterIssuesTree(search.getText());
-    tree.setShowRoot(false);
-    tree.unGroup(typeColumn);
-    if (PhoenixCore.getInstance().getConfiguration().isUseGroupIssuesBySeverity()) {
-      tree.group(typeColumn);
-    }
-    tree.refresh();
+    rebuildTree(search.getText());
 
     this.toFront();
     this.setIconified(false);
+  }
+
+  private void rebuildTree(String filter) {
+    var filterLower = filter == null ? "" : filter.trim().toLowerCase();
+    List<Issue> filtered = allIssues.stream()
+      .filter(issue -> filterLower.isEmpty()
+        || issue.getDescription().toLowerCase().contains(filterLower)
+        || issue.getCode().toLowerCase().contains(filterLower)
+        || issue.getSource().toLowerCase().contains(filterLower)
+        || SEVERITY_TO_STRING.getOrDefault(issue.getSeverity(), "").toLowerCase().contains(filterLower)
+        || issue.getLocation().toLowerCase().contains(filterLower))
+      .collect(Collectors.toList());
+
+    TreeItem<Issue> rootItem = new TreeItem<>();
+    rootItem.setExpanded(true);
+
+    if (PhoenixCore.getInstance().getConfiguration().isUseGroupIssuesBySeverity()) {
+      Map<DiagnosticSeverity, TreeItem<Issue>> groups = new LinkedHashMap<>();
+      for (DiagnosticSeverity sev : List.of(
+        DiagnosticSeverity.Error,
+        DiagnosticSeverity.Warning,
+        DiagnosticSeverity.Information,
+        DiagnosticSeverity.Hint)) {
+        Issue groupHeader = new Issue();
+        groupHeader.setStartLine(-1);
+        groupHeader.setSeverity(sev);
+        groupHeader.setDescription(SEVERITY_TO_STRING.getOrDefault(sev, sev.name()));
+        TreeItem<Issue> groupItem = new TreeItem<>(groupHeader);
+        groupItem.setExpanded(true);
+        groups.put(sev, groupItem);
+      }
+      for (Issue issue : filtered) {
+        var sev = issue.getSeverity() == null ? DiagnosticSeverity.Hint : issue.getSeverity();
+        groups.get(sev).getChildren().add(new TreeItem<>(issue));
+      }
+      for (TreeItem<Issue> groupItem : groups.values()) {
+        if (!groupItem.getChildren().isEmpty()) {
+          rootItem.getChildren().add(groupItem);
+        }
+      }
+    } else {
+      for (Issue issue : filtered) {
+        rootItem.getChildren().add(new TreeItem<>(issue));
+      }
+    }
+
+    tree.setRoot(rootItem);
+    tree.refresh();
   }
 
   private void updateIndicators() {
@@ -259,80 +345,6 @@ public class IssuesStage extends Stage {
     map.put(DiagnosticSeverity.Hint, "Подсказка");
     map.put(DiagnosticSeverity.Warning, "Предупреждение");
     return map;
-  }
-
-  private static Map<String, DiagnosticSeverity> createStringToSeverityMap() {
-    Map<DiagnosticSeverity, String> map = severityToStringMap;
-    Map<String, DiagnosticSeverity> thisMap = new HashMap<>();
-    thisMap.put(map.get(DiagnosticSeverity.Error), DiagnosticSeverity.Error);
-    thisMap.put(map.get(DiagnosticSeverity.Information), DiagnosticSeverity.Information);
-    thisMap.put(map.get(DiagnosticSeverity.Hint), DiagnosticSeverity.Hint);
-    thisMap.put(map.get(DiagnosticSeverity.Warning), DiagnosticSeverity.Warning);
-    return thisMap;
-  }
-
-  private Object getValueCellDescription(TreeTableColumn.CellDataFeatures<Issue, String> param) {
-    return getValueCell(param.getValue(), COLUMN_DESCRIPTION);
-  }
-
-  private String getValueCell(TreeItem item, String column) {
-
-    String result = "";
-    var value = item.getValue();
-    if (value instanceof Issue) {
-      var issue = (Issue) value;
-      switch (column) {
-        case COLUMN_DESCRIPTION:
-          result = issue.getDescription();
-          break;
-        case COLUMN_POSITION:
-          result = String.valueOf(issue.getStartLine());
-          break;
-        case COLUMN_TYPE:
-          result = severityToStringMap.get(issue.getSeverity());
-          break;
-        case COLUMN_SOURCE:
-          result = issue.getSource();
-          break;
-        default:
-          LOGGER.warn("Колонка не поддерживается: " + column);
-          break;
-      }
-    } else {
-      var treeObject = item.getValue();
-      if (treeObject != null) {
-        var groupValue = ((RecursiveTreeObject) treeObject).getGroupedValue();
-        if (groupValue != null) {
-          if (column.equals(COLUMN_TYPE)) {
-            result = groupValue.toString();
-          } else if (column.equals(COLUMN_POSITION)) {
-            var severity = stringToSeverityMap.get(groupValue);
-            var list = recursiveTreeItem.getChildren().stream()
-              .filter(issueTreeItem -> issueTreeItem.getValue().getSeverity() == severity)
-              .collect(Collectors.toList());
-            result = String.valueOf(list.size());
-          }
-        }
-      }
-    }
-    return result;
-  }
-
-  private Object getValueCellPosition(TreeTableColumn.CellDataFeatures<Issue, Integer> param) {
-    var result = getValueCell(param.getValue(), COLUMN_POSITION);
-    if (result.isBlank()) {
-      return 0;
-    } else {
-      return Integer.parseInt(result);
-    }
-  }
-
-  private Object getValueCellType(TreeTableColumn.CellDataFeatures<Issue, String> param) {
-    return getValueCell(param.getValue(), COLUMN_TYPE);
-  }
-
-  private Object getValueCellSource(TreeTableColumn.CellDataFeatures<Issue, String> param) {
-    return getValueCell(param.getValue(), COLUMN_SOURCE);
   }
 
 }

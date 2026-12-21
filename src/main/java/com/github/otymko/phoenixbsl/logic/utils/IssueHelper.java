@@ -24,11 +24,26 @@ public class IssueHelper {
 
     var issue = new Issue();
     issue.setSource(PhoenixAPI.getValueSourceByString(diagnostic.getSource()));
+    issue.setCode(extractCode(diagnostic));
     issue.setDescription(diagnostic.getMessage());
     issue.setStartLine(startLine);
     issue.setLocation(String.valueOf(startLine));
     issue.setSeverity(diagnostic.getSeverity());
     return issue;
+  }
+
+  private String extractCode(Diagnostic diagnostic) {
+    var code = diagnostic.getCode();
+    if (code == null) {
+      return "";
+    }
+    if (code.isLeft() && code.getLeft() != null) {
+      return code.getLeft();
+    }
+    if (code.isRight() && code.getRight() != null) {
+      return String.valueOf(code.getRight());
+    }
+    return "";
   }
 
 }

@@ -1,10 +1,10 @@
 package com.github.otymko.phoenixbsl.gui.controller;
 
 import com.github.otymko.phoenixbsl.model.Configuration;
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXCheckBox;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -18,7 +18,7 @@ public class SettingStageController {
   private Configuration configuration;
 
   @FXML
-  private JFXCheckBox usePathToJarBSLLS;
+  private CheckBox usePathToJarBSLLS;
 
   @FXML
   private TextField pathToJava;
@@ -33,16 +33,16 @@ public class SettingStageController {
   private Hyperlink linkPathToLogs;
 
   @FXML
-  private JFXButton btnSaveSetting;
+  private Button btnSaveSetting;
 
   @FXML
-  private JFXCheckBox useCustomBSLLSConfiguration;
+  private CheckBox useCustomBSLLSConfiguration;
 
   @FXML
   private TextField pathToBSLLSConfiguration;
 
   @FXML
-  private JFXCheckBox useGroupIssuesBySeverity;
+  private CheckBox useGroupIssuesBySeverity;
 
   @FXML
   private TextField project;

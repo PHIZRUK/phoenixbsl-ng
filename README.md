@@ -1,7 +1,16 @@
-[![Actions Status](https://github.com/otymko/phoenixbsl/workflows/Java%20CI/badge.svg)](https://github.com/otymko/phoenixbsl/actions)	
-[![Download](https://img.shields.io/github/release/otymko/phoenixbsl.svg?label=download&style=flat)](https://github.com/otymko/phoenixbsl/releases/latest)	
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=phoenixbsl&metric=alert_status)](https://sonarcloud.io/dashboard?id=phoenixbsl)
-# Phoenix BSL для 1С
+# Phoenix BSL NG для 1С
+
+> Активно поддерживаемый форк (Next Generation) проекта [otymko/phoenixbsl](https://github.com/otymko/phoenixbsl) под лицензией **Apache License 2.0**.
+
+## Что нового в v0.6.0 (`phoenixbsl-ng`)
+
+* **Полный отказ от заброшенного JFoenix** — UI переведён на чистый **JavaFX 21** (решает падение `IllegalAccessError` при открытии «Настроек» на современных JDK, issue #166).
+* **Сборка на Gradle 8.10.2 + JDK 21 LTS** с обновлёнными зависимостями (`lsp4j 0.23.1`, `jna-platform 5.15.0`, `jackson 2.18.2`, `logback 1.5.12`).
+* **Исправлен многопользовательский режим на серверах разработки (RDP)** — исправлена инвертированная проверка пользователя процесса в `appIsRunning()` (issue #164).
+* **Исправлен `Ctrl+K` (форматирование)** — конфигурация больше не помечается как изменённая, если форматирование не внесло правок (issues #127, #167).
+* **Улучшения таблицы замечаний:**
+  * добавлена колонка **«Код»** с английским идентификатором диагностики BSL LS и поиск по коду (issue #143);
+  * добавлено контекстное меню по правому клику: **«Открыть документацию BSL LS»** (issues #110, #156), **«Копировать `// BSLLS:<Код>-off`»** (issue #98) и **«Копировать описание»**.
 
 ## Описание
 
@@ -23,18 +32,12 @@
 
 ### Запуск через jar
 
-1. На компьютере должна быть установлена Java не ниже 11 версии. Если нет - устанавливаем.
-2. Создаем новый каталог, из релизов копируем файл jar.
-3. В каталог создаем каталог app, извлекаем в него архив bsl-language-server_win.zip из релизов проекта [BSL LS](https://github.com/1c-syntax/bsl-language-server/releases/latest).
+1. На компьютере должна быть установлена **Java 21 LTS** (или выше).
+2. Создаем новый каталог, из релизов копируем файл `phoenixbsl-ng-0.6.0.jar`.
+3. В каталоге создаем каталог `app`, извлекаем в него архив `bsl-language-server_win.zip` из релизов проекта [BSL LS](https://github.com/1c-syntax/bsl-language-server/releases/latest).
 4. Запускаем jar файл из консоли:
 ```cmd
-java -jar phoenix-{version}.jar 
-```
-где {version} - версия приложения.
-
-Например:
-```cmd
-java -jar phoenix-0.3.3.jar 
+java -jar phoenixbsl-ng-0.6.0.jar
 ```
 
 ## Как пользоваться

@@ -1,7 +1,6 @@
 package com.github.otymko.phoenixbsl.logic.lsp;
 
 import com.github.otymko.phoenixbsl.logic.PhoenixAPI;
-import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.lsp4j.ClientCapabilities;
 import org.eclipse.lsp4j.CodeAction;
@@ -62,7 +61,6 @@ public class BSLBinding {
     thread.start();
   }
 
-  @VisibleForTesting
   private void start() {
     var launcher = LSPLauncher.createClientLauncher(client, in, out);
     var future = launcher.startListening();

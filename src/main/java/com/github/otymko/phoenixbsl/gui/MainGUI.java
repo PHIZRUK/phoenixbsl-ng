@@ -6,14 +6,11 @@ import com.github.otymko.phoenixbsl.gui.stage.IssuesStage;
 import com.github.otymko.phoenixbsl.logic.event.EventListener;
 import com.github.otymko.phoenixbsl.logic.event.EventManager;
 import com.github.otymko.phoenixbsl.model.Configuration;
-import com.jfoenix.assets.JFoenixResources;
-import com.jfoenix.controls.JFXDecorator;
-import com.jfoenix.svg.SVGGlyph;
 import javafx.application.Platform;
-import javafx.collections.ObservableList;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.lsp4j.Diagnostic;
@@ -21,6 +18,7 @@ import org.eclipse.lsp4j.Diagnostic;
 import java.awt.*;
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 public class MainGUI implements EventListener {
@@ -94,6 +92,11 @@ public class MainGUI implements EventListener {
 
     settingStage = new Stage();
     settingStage.setResizable(false);
+    settingStage.setTitle("Настройки Phoenix BSL NG");
+    var iconStream = PhoenixCore.class.getResourceAsStream("/phoenix.png");
+    if (iconStream != null) {
+      settingStage.getIcons().add(new Image(iconStream));
+    }
 
     FXMLLoader loader = new FXMLLoader(PhoenixCore.class.getResource("/SettingStage.fxml"));
     Parent root = loader.load();
@@ -101,13 +104,9 @@ public class MainGUI implements EventListener {
     controllerStages = loader.getController();
     controllerStages.setConfiguration(PhoenixCore.getInstance().getConfiguration());
 
-    JFXDecorator decorator = new JFXDecorator(settingStage, root, false, false, false);
-    decorator.setCustomMaximize(false);
-    decorator.setGraphic(new SVGGlyph(""));
-
-    var scene = new Scene(decorator, 600, 534);
-    final ObservableList<String> stylesheets = scene.getStylesheets();
-    stylesheets.addAll(JFoenixResources.load("/theme.css").toExternalForm());
+    var scene = new Scene(root, 600, 534);
+    var themeUrl = Objects.requireNonNull(PhoenixCore.class.getResource("/theme.css")).toExternalForm();
+    scene.getStylesheets().add(themeUrl);
     settingStage.setScene(scene);
 
     var pathToLog = PhoenixCore.getInstance().getPathToLogs();
@@ -130,7 +129,6 @@ public class MainGUI implements EventListener {
 
     var btnSaveSetting = controllerStages.getBtnSaveSetting();
     btnSaveSetting.setOnAction(event -> {
-      // сохраним configuration в файл
       processSaveSettings();
       settingStage.close();
       PhoenixCore.getInstance().restartBSLLS();
