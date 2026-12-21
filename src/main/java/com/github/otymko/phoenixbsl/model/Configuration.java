@@ -33,8 +33,15 @@ public class Configuration {
   private List<ProjectSetting> projects = new ArrayList<>();
 
   private Configuration() {
-    setPathToBSLLS(DEFAULT_PATH_TO_BSL_LS);
-    setUsePathToJarBSLLS(DEFAULT_USE_JAR_BSL_LS);
+    var bundledJar = java.nio.file.Path.of("app/bsl-language-server/bsl-language-server.jar");
+    var bundledExe = java.nio.file.Path.of(DEFAULT_PATH_TO_BSL_LS);
+    if (java.nio.file.Files.exists(bundledJar) && !java.nio.file.Files.exists(bundledExe)) {
+      setPathToBSLLS("app/bsl-language-server/bsl-language-server.jar");
+      setUsePathToJarBSLLS(true);
+    } else {
+      setPathToBSLLS(DEFAULT_PATH_TO_BSL_LS);
+      setUsePathToJarBSLLS(DEFAULT_USE_JAR_BSL_LS);
+    }
     setPathToJava(DEFAULT_PATH_TO_JAVA);
     setUseCustomBSLLSConfiguration(DEFAULT_USE_CUSTOM_BSL_LS_CONFIGURATION);
     setPathToBSLLSConfiguration(PhoenixContext.BSL_CONFIGURATION_NAME);

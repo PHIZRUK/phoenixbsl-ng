@@ -79,8 +79,28 @@ javafx {
     modules("javafx.controls", "javafx.fxml")
 }
 
+val bslLsVersion = "1.0.7"
+val bslLsDownloadUrl = "https://github.com/1c-syntax/bsl-language-server/releases/download/v$bslLsVersion/bsl-language-server-$bslLsVersion-exec.jar"
+val bslLsCacheFile = layout.buildDirectory.file("portable/cache/bsl-language-server-$bslLsVersion-exec.jar")
 val portableRuntimeDir = layout.buildDirectory.dir("portable/runtime")
 val portableStageDir = layout.buildDirectory.dir("portable/stage")
+
+val downloadBslLs = tasks.register("downloadBslLs") {
+    val targetFile = bslLsCacheFile.get().asFile
+    outputs.file(targetFile)
+    doLast {
+        if (!targetFile.exists() || targetFile.length() < 10_000_000L) {
+            targetFile.parentFile.mkdirs()
+            logger.lifecycle("Downloading BSL Language Server v$bslLsVersion from $bslLsDownloadUrl ...")
+            URI(bslLsDownloadUrl).toURL().openStream().use { input ->
+                targetFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+            logger.lifecycle("Downloaded: ${targetFile.absolutePath} (${targetFile.length()} bytes)")
+        }
+    }
+}
 
 val createPortableRuntime = tasks.register<Exec>("createPortableRuntime") {
     val runtimeDir = portableRuntimeDir.get().asFile
@@ -95,7 +115,26 @@ val createPortableRuntime = tasks.register<Exec>("createPortableRuntime") {
     executable(jlinkExe.absolutePath)
     args(
         "--add-modules",
-        "java.base,java.desktop,java.logging,java.xml,java.naming,java.management,java.scripting,java.net.http,jdk.unsupported,jdk.crypto.ec,jdk.zipfs",
+        listOf(
+            "java.base",
+            "java.compiler",
+            "java.desktop",
+            "java.instrument",
+            "java.logging",
+            "java.management",
+            "java.naming",
+            "java.net.http",
+            "java.prefs",
+            "java.rmi",
+            "java.scripting",
+            "java.security.jgss",
+            "java.sql",
+            "java.xml",
+            "jdk.crypto.ec",
+            "jdk.management",
+            "jdk.unsupported",
+            "jdk.zipfs"
+        ).joinToString(","),
         "--strip-debug",
         "--no-header-files",
         "--no-man-pages",
@@ -105,14 +144,30 @@ val createPortableRuntime = tasks.register<Exec>("createPortableRuntime") {
 }
 
 val preparePortableFiles = tasks.register("preparePortableFiles") {
-    dependsOn(tasks.shadowJar, createPortableRuntime)
+    dependsOn(tasks.shadowJar, createPortableRuntime, downloadBslLs)
     val stageDir = portableStageDir.get().asFile
     outputs.dir(stageDir)
     doLast {
         stageDir.mkdirs()
-        File(stageDir, "app").mkdirs()
+        File(stageDir, "app/bsl-language-server").mkdirs()
         File(stageDir, "data").mkdirs()
         File(stageDir, "portable.flag").writeText("portable\n", Charsets.UTF_8)
+
+        File(stageDir, "data/Configuration.json").writeText(
+            """
+            {
+              "usePathToJarBSLLS": true,
+              "pathToBSLLS": "app/bsl-language-server/bsl-language-server.jar",
+              "pathToJava": "java",
+              "useCustomBSLLSConfiguration": false,
+              "pathToBSLLSConfiguration": ".bsl-language-server.json",
+              "useGroupIssuesBySeverity": false,
+              "project": "Базовый проект",
+              "projects": []
+            }
+            """.trimIndent() + "\r\n",
+            Charsets.UTF_8
+        )
 
         File(stageDir, "phoenixbsl-ng.cmd").writeText(
             """
@@ -137,20 +192,23 @@ val preparePortableFiles = tasks.register("preparePortableFiles") {
 
         File(stageDir, "README-PORTABLE.txt").writeText(
             """
-            Phoenix BSL NG v${project.version} (Portable Edition)
-            ======================================================
+            Phoenix BSL NG v${project.version} (Portable Edition — All-in-One)
+            ===================================================================
 
-            1. Распакуйте архив в любой каталог (установка и права администратора не требуются,
-               Java 21 уже встроена в папку runtime\).
-            2. Поместите bsl-language-server в папку app\bsl-language-server\:
-               - либо bsl-language-server.exe (из bsl-language-server_win.zip),
-               - либо bsl-language-server.jar (в Настройках включите "Использовать BSL LS jar",
-                 встроенная Java из runtime\ подхватится автоматически).
-            3. Запустите phoenixbsl-ng.cmd (или phoenixbsl-ng-debug.cmd для просмотра логов в консоли).
+            Всё уже включено:
+            - Встроенная Java 21 LTS (runtime\)
+            - Встроенный BSL Language Server v$bslLsVersion (app\bsl-language-server\bsl-language-server.jar, LGPL-3.0: https://github.com/1c-syntax/bsl-language-server)
+            - Преднастроенный конфиг в data\Configuration.json
 
-            Настройки (Configuration.json) и логи хранятся локально в папке data\.
-            Если папка приложения доступна только на чтение (общая папка на RDP-сервере),
-            настройки автоматически сохранятся в %USERPROFILE%\phoenixbsl\.
+            Запуск:
+            1. Распакуйте архив в любой каталог (установка и права администратора не требуются).
+            2. Запустите phoenixbsl-ng.cmd (значок появится в трее) или phoenixbsl-ng-debug.cmd (с консолью).
+            3. В Конфигураторе 1С откройте модуль и нажмите:
+               - Ctrl+I — анализ кода
+               - Ctrl+K — форматирование
+               - Ctrl+J — быстрые исправления
+
+            Настройки и логи хранятся локально в папке data\.
             """.trimIndent() + "\r\n",
             Charsets.UTF_8
         )
@@ -168,6 +226,10 @@ tasks.register<Zip>("portableZip") {
     }
     from(tasks.shadowJar.flatMap { it.archiveFile }) {
         into("$rootPrefix/lib")
+    }
+    from(bslLsCacheFile) {
+        into("$rootPrefix/app/bsl-language-server")
+        rename { "bsl-language-server.jar" }
     }
     from(portableRuntimeDir) {
         into("$rootPrefix/runtime")
